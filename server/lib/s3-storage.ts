@@ -490,13 +490,6 @@ export async function uploadDocAssetObject(
   );
 }
 
-export async function createDocImageDownloadUrl(key: string): Promise<string> {
-  const { client, config } = getS3Client();
-  return getSignedUrl(client, new GetObjectCommand({ Bucket: config.bucket, Key: key }), {
-    expiresIn: PRESIGNED_GET_TTL_SECONDS,
-  });
-}
-
 export async function createDocAssetUploadUrl(
   key: string,
   contentType: string,

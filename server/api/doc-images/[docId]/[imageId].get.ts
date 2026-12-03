@@ -1,6 +1,6 @@
-import { createError, defineEventHandler, getRouterParam, sendRedirect, setResponseHeader } from "h3";
+import { createError, defineEventHandler, getRouterParam, sendStream, setResponseHeader } from "h3";
 import { loadDocForImage } from "~/server/lib/doc-assets";
-import { buildDocImageKey, createDocImageDownloadUrl, isValidUuid } from "~/server/lib/s3-storage";
+import { buildDocImageKey, getDocAssetStream, isValidUuid } from "~/server/lib/s3-storage";
 
 export default defineEventHandler(async (event) => {
   const doc = await loadDocForImage(event, getRouterParam(event, "docId"));
@@ -9,8 +9,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "Not Found", message: "Image not found" });
   }
 
-  const url = await createDocImageDownloadUrl(buildDocImageKey(doc.id, imageId));
-  // Shorter than the presigned URL lifetime so a cached redirect never points at an expired link.
+  const asset = await getDocAssetStream(buildDocImageKey(doc.id, imageId));
+  setResponseHeader(event, "Content-Type", asset.contentType);
   setResponseHeader(event, "Cache-Control", "private, max-age=300");
-  return sendRedirect(event, url, 302);
+  if (asset.contentLength) {
+    setResponseHeader(event, "Content-Length", asset.contentLength);
+  }
+  return sendStream(event, asset.body);
 });

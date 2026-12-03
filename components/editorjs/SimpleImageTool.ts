@@ -79,11 +79,6 @@ export default class SimpleImageTool extends BaseSimpleImage {
   }
 
   private applyUploadedImage(data: SimpleImageData) {
-    this.data = {
-      ...this.data,
-      url: data.url,
-      caption: data.caption || this.data.caption,
-    };
     const wrapper = this.nodes.wrapper;
     const imageHolder = this.nodes.imageHolder;
     const image = this.nodes.image;
@@ -110,7 +105,11 @@ export default class SimpleImageTool extends BaseSimpleImage {
       image.alt = "Image failed to load.";
       imageHolder.classList.add("cdx-simple-image__picture--broken");
     };
-    image.src = data.url;
+    this.data = {
+      ...this.data,
+      url: data.url,
+      caption: data.caption || this.data.caption,
+    };
   }
 
   private async handleFileInputChange(event: Event) {
@@ -246,13 +245,12 @@ export default class SimpleImageTool extends BaseSimpleImage {
     return wrapper;
   }
 
-  save(blockContent: HTMLElement): { url: string; caption: string; [key: string]: any } {
-    const saved = super.save(blockContent) as {
-      url: string;
-      caption: string;
-      [key: string]: any;
+  save(blockContent: HTMLElement): SimpleImageData {
+    const captionInput = blockContent.querySelector<HTMLElement>(`.${this.CSS.input}`);
+    return {
+      ...this.data,
+      url: (this.data.url || "").trim(),
+      caption: captionInput?.innerHTML ?? this.data.caption ?? "",
     };
-    saved.url = (this.data.url || "").trim();
-    return saved;
   }
 }
